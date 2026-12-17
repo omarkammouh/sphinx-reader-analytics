@@ -27,7 +27,7 @@
   var newTab = Boolean(endpoint);
   if (endpoint) {
     target = endpoint + '/dashboard';
-    label = 'Reader statistics (for the author)';
+    label = 'Reader statistics';
   } else {
     target = here ? new URL('reader-analytics-setup.html', here).href : 'reader-analytics-setup.html';
     label = 'Set up reader statistics for this book';

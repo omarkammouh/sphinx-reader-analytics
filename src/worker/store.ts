@@ -103,6 +103,9 @@ export async function aggregateDay(db: D1Database, day: string, now = Date.now()
 
 /** Today's totals are added up again at most this often (dashboard loads). */
 export const TODAY_REFRESH_MS = 15 * 60 * 1000;
+/** A day with fewer events than this is brought up to date within a minute of new visits. */
+export const SMALL_DAY_EVENTS = 2000;
+const SMALL_REFRESH_MS = 60 * 1000;
 
 /** End of a UTC day, in milliseconds. */
 function dayEnd(day: string): number {
@@ -161,8 +164,19 @@ export async function buildReport(db: D1Database, filters: ReportFilters, now = 
     const any = await db.prepare('SELECT 1 FROM events WHERE day = ?1 LIMIT 1').bind(yesterday).first();
     if (any) await aggregateDay(db, yesterday, now);
   }
-  if (inRange(today) && (await lastRun(today)) < now - TODAY_REFRESH_MS) {
-    await aggregateDay(db, today, now);
+  if (inRange(today)) {
+    const run = await db.prepare('SELECT aggregated_at, event_count FROM aggregated_days WHERE day = ?1')
+      .bind(today).first<{ aggregated_at: number; event_count: number }>();
+    const last = run ? Number(run.aggregated_at) : 0;
+    let refresh = last < now - TODAY_REFRESH_MS;
+    // Small books: add up again as soon as new events arrived (at most once a
+    // minute). Counting today's events reads one row per event, which is cheap
+    // while the day is small.
+    if (!refresh && run && Number(run.event_count) < SMALL_DAY_EVENTS && last < now - SMALL_REFRESH_MS) {
+      const count = await db.prepare('SELECT COUNT(*) AS n FROM events WHERE day = ?1').bind(today).first<{ n: number }>();
+      refresh = Number(count?.n ?? 0) !== Number(run.event_count);
+    }
+    if (refresh) await aggregateDay(db, today, now);
   }
   const updated = inRange(today) ? await lastRun(today) : null;
 

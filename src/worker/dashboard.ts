@@ -55,7 +55,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
     <div class="links" id="author-links" hidden><a href="/settings">Settings and set-up lines</a>
       <form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
     <div class="links" id="visitor-links" hidden><a href="/login">Sign in (author)</a></div></div>
-  <p class="note">Anonymous reader figures. Days run in UTC. Finished days are added up each night; today is brought up to date at most every 15 minutes.</p>
+  <p class="note">Anonymous reader figures. Days run in UTC. Finished days are added up each night; today is brought up to date when this page opens, within a minute for most books.</p>
   <div class="filters">
     <label>Period
       <select id="period">

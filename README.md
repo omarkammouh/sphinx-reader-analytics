@@ -59,7 +59,7 @@ You can filter the figures by period, country and device. The dashboard shows:
 - every page with its views, visits, entries and average active reading time;
 - visits by country, by device and by the site readers came from.
 
-A visit ends after 30 minutes without activity. An engaged visit has at least two page views, or at least 10 seconds of active reading. Days run in UTC. Finished days are added up every night at 00:20 UTC. Today's figures are brought up to date when you open the dashboard, at most once every 15 minutes.
+A visit ends after 30 minutes without activity. An engaged visit has at least two page views, or at least 10 seconds of active reading. Days run in UTC. Finished days are added up every night at 00:20 UTC. Today's figures are brought up to date when the dashboard opens: within a minute of new visits while today has fewer than 2,000 events, and at most every 15 minutes after that.
 
 ## Privacy text for your book
 
@@ -74,7 +74,7 @@ The Workers Free plan allows 100,000 requests per day. D1 Free allows 100,000 wr
 The figures below were measured in Cloudflare's local runtime:
 
 - **Writing.** Each event writes one row when it arrives, and one more row when it is deleted after 90 days. A visit sends one event when a page opens, and one more for every 30 seconds of active reading. A 20-minute reading visit therefore sends about 40 events. Over time the free plan carries about 50,000 events per day, or roughly 1,200 such visits per day.
-- **Reading.** With 1,000 events so far today, bringing today up to date read about 22,000 rows. Opening the dashboard again within 15 minutes read about 600 rows. Reads grow with the number of events of the day. Opening the dashboard a few times a day stays far below the limit. Reloading it every 15 minutes for a whole day, at 1,000 events, would read about 2.1 million rows.
+- **Reading.** With 1,000 events so far today, bringing today up to date read about 22,000 rows, and opening the dashboard again without new visits read about 600 rows. Reads grow with the number of events of the day. Opening the dashboard a few times a day stays far below the limit. A public dashboard that people reload all day while new readers keep arriving can come close to it: at 1,000 events, one update a minute for a whole day would read about 31 million rows. Keep the dashboard private for busy books, or switch to the paid plan.
 
 When a limit is reached, new events are lost until midnight UTC, and the book itself keeps working. For more readers, switch to the [Workers Paid plan](https://developers.cloudflare.com/workers/platform/pricing/). It costs at least 5 US dollars per month for the account and includes much higher D1 limits.
 

@@ -308,13 +308,14 @@ describe('adding up and reporting', () => {
     expect(report.by_day.map((row) => row.day)).toEqual([yesterday, today]);
   });
 
-  it('brings today up to date at most every 15 minutes', async () => {
+  it('brings a small day up to date a minute after new visits', async () => {
     await readVisit(now - 3_600_000);
     const filters = { from: today, to: today, country: '', device: '' };
     expect((await buildReport(d1.asD1(), filters, now)).totals).toMatchObject({ visits: 1 });
     await readVisit(now + 60_000);
-    expect((await buildReport(d1.asD1(), filters, now + 5 * 60_000)).totals).toMatchObject({ visits: 1 });
-    expect((await buildReport(d1.asD1(), filters, now + 16 * 60_000)).totals).toMatchObject({ visits: 2 });
+    // Within a minute the earlier figures are kept; after a minute a small day is added up again.
+    expect((await buildReport(d1.asD1(), filters, now + 30_000)).totals).toMatchObject({ visits: 1 });
+    expect((await buildReport(d1.asD1(), filters, now + 2 * 60_000)).totals).toMatchObject({ visits: 2 });
   });
 
   it('redoes a day that was added up while it was still running', async () => {
