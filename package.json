@@ -12,12 +12,6 @@
   },
   "cloudflare": {
     "bindings": {
-      "BOOK_URL": {
-        "description": "The web address of your book, for example https://example.org/my-book/. Separate several addresses with commas."
-      },
-      "DASHBOARD_PASSWORD": {
-        "description": "The password for your dashboard at /dashboard on this Worker. Choose a long one."
-      },
       "DB": {
         "description": "The database that stores the reader events and the daily totals."
       }

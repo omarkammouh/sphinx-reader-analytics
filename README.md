@@ -17,42 +17,25 @@ You set up the Worker once with the button below. Cloudflare copies this reposit
 
 ## Set up (about 10 minutes, once)
 
-You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a free GitHub or GitLab.com account.
+You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a free GitHub or GitLab.com account. Create them first if you do not have them.
 
-**1. Create your analytics Worker.** Click this button:
+**1. Click this button.**
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/omarkammouh/sphinx-reader-analytics)
 
-Sign in to Cloudflare and to GitHub or GitLab when asked. On the setup page, fill in two values:
+Sign in to Cloudflare if it asks.
 
-- `BOOK_URL`: the web address of your published book, for example `https://example.org/my-book/`. Only pages under this address are counted. Separate several addresses with commas.
-- `DASHBOARD_PASSWORD`: a long password for your dashboard.
+**2. Connect GitHub.** Under **Git account**, click **New GitHub connection** (or **New GitLab connection**) and allow Cloudflare access. Cloudflare puts your own copy of this project there.
 
-Then click **Deploy**. When it is finished, Cloudflare shows the address of your Worker, for example `https://book-analytics.your-name.workers.dev`. Copy it.
+**3. Click Deploy.** You can keep everything else on the page as it is. Wait until Cloudflare says it is finished, then click the address of your Worker. It looks like `https://book-analytics.your-name.workers.dev`.
 
-**2. Add the extension to your book.** Add this line to your book's `requirements.txt`:
+**4. Answer two questions.** Your Worker opens a setup page. Type the web address of your book and choose a password for your dashboard. Only the first person who fills in this page can set up the Worker, so do this straight after step 3.
 
-```
-sphinx-reader-analytics @ git+https://github.com/omarkammouh/sphinx-reader-analytics
-```
+**5. Copy two pieces of text into your book.** The next page shows a line for your book's `requirements.txt` and some lines for its `_config.yml`, with your own addresses already filled in. Click **Copy**, paste them into the files, and publish your book again. Readers are counted from then on.
 
-Then add these lines to your book's `_config.yml` (Jupyter Book and TeachBooks):
+**6. Open your dashboard** at your Worker address followed by `/dashboard`, and sign in with your password. Save it as a bookmark.
 
-```yaml
-sphinx:
-  extra_extensions:
-    - sphinx_reader_analytics
-  config:
-    reader_analytics_endpoint: https://book-analytics.your-name.workers.dev
-    reader_analytics_book_urls:
-      - https://example.org/my-book/
-```
-
-For a plain Sphinx project, add `"sphinx_reader_analytics"` to `extensions` in `conf.py` and set the two values there.
-
-**3. Publish your book again.** Readers are counted from then on.
-
-**4. Open your dashboard** at your Worker address followed by `/dashboard`, for example `https://book-analytics.your-name.workers.dev/dashboard`. Your browser asks for a user name and a password. The user name can be anything, and the password is the one you chose in step 1.
+For a plain Sphinx project without Jupyter Book, add `"sphinx_reader_analytics"` to `extensions` in `conf.py` and set the two values from the `_config.yml` lines there.
 
 ## Settings
 
@@ -62,7 +45,9 @@ For a plain Sphinx project, add `"sphinx_reader_analytics"` to `extensions` in `
 | `reader_analytics_book_urls` | empty | The addresses of your published book. Pages are only counted under these addresses, so local previews and copies elsewhere are not counted. When it is empty, every address except `localhost` is counted. |
 | `reader_analytics_respect_do_not_track` | `true` | Send nothing for readers whose browser has Do Not Track or Global Privacy Control switched on. |
 
-To change `BOOK_URL` or the dashboard password later, open the [Cloudflare dashboard](https://dash.cloudflare.com/), then go to **Workers & Pages**, your Worker, **Settings** and **Variables and Secrets**.
+To change the address of your book or your password later, open **Settings** in your dashboard. The Settings page also shows the lines for your book again.
+
+If you prefer to keep these values in Cloudflare, set the variables `BOOK_URL` and `DASHBOARD_PASSWORD` on your Worker (**Workers & Pages**, your Worker, **Settings**, **Variables and Secrets**). They then take the place of the setup page.
 
 ## What the dashboard shows
 
@@ -94,7 +79,7 @@ When a limit is reached, new events are lost until midnight UTC, and the book it
 
 ## Updates
 
-Your copy of the Worker does not update itself. To get a newer version, copy the changes from this repository into your own copy. Your copy is the repository that Cloudflare created in your GitHub or GitLab account. To update the extension, rebuild your book: the `requirements.txt` line always installs the latest version. To keep one version, add a commit id to the end of that line, for example `@a1b2c3d`.
+Your copy of the Worker does not update itself. To get a newer version, copy the changes from this repository into your own copy. Your copy is the repository that Cloudflare created in your GitHub or GitLab account, and Cloudflare deploys it again each time you push to its main branch. To update the extension, rebuild your book: the `requirements.txt` line always installs the latest version. To keep one version, add a commit id to the end of that line, for example `@a1b2c3d`.
 
 ## Development
 
@@ -102,8 +87,7 @@ You need Node.js 20 or later.
 
 ```bash
 npm ci
-cp .dev.vars.example .dev.vars   # then fill in a local BOOK_URL and password
-npm run dev                      # local Worker with a local D1 database
+npm run dev                      # local Worker with a local D1 database; open it to see the setup page
 npm test                         # Worker tests against SQLite
 npm run typecheck
 ```

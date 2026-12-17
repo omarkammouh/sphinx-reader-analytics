@@ -3,7 +3,7 @@
  * D1 is SQLite, so the SQL of the Worker runs unchanged. Only the parts of the
  * D1 API that the Worker uses are provided.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 type Value = string | number | null;
@@ -32,7 +32,10 @@ export class FakeD1 {
   db: DatabaseSync;
   constructor() {
     this.db = new DatabaseSync(':memory:');
-    this.db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
+    const folder = new URL('../migrations/', import.meta.url);
+    for (const name of readdirSync(folder).filter((file) => file.endsWith('.sql')).sort()) {
+      this.db.exec(readFileSync(new URL(name, folder), 'utf8'));
+    }
   }
   prepare(sql: string) { return new Statement(this.db, sql); }
   async batch(statements: Statement[]) {

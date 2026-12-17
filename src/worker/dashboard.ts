@@ -41,11 +41,18 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:6px; }
   .empty { color:var(--muted); font-size:14px; }
   #status { color:var(--muted); font-size:13px; min-height:18px; }
+  .top { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
+  .links { display:flex; gap:14px; align-items:baseline; font-size:14px; }
+  .links a, .links button { color:var(--bar); }
+  .links button { background:none; border:0; padding:0; font:inherit; cursor:pointer; text-decoration:underline; }
+  .links form { margin:0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Book analytics</h1>
+  <div class="top"><h1>Book analytics</h1>
+    <div class="links"><a href="/settings">Settings and set-up lines</a>
+      <form method="post" action="/logout"><button type="submit">Sign out</button></form></div></div>
   <p class="note">Anonymous reader figures. Days run in UTC. Finished days are added up each night; today is brought up to date at most every 15 minutes.</p>
   <div class="filters">
     <label>Period
@@ -171,6 +178,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
     // works when the page was opened as https://user:password@host/dashboard.
     fetch(location.origin + '/api/v1/report?' + query.toString(), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (response) {
+        if (response.status === 401) { location.href = '/login'; throw new Error('Please sign in again.'); }
         if (!response.ok) throw new Error('The report could not be loaded (' + response.status + ').');
         return response.json();
       })
