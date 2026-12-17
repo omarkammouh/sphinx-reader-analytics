@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The name of your analytics Worker. Its address becomes
+  // https://<name>.<your-subdomain>.workers.dev
+  "name": "book-analytics",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-07-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "book-analytics",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Once a day (00:20 UTC) the Worker adds up yesterday's raw events and
+  // deletes raw events older than 90 days. The daily totals are kept.
+  "triggers": {
+    "crons": ["20 0 * * *"]
+  },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
+  "observability": { "enabled": true }
+}

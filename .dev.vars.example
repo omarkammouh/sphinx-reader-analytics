@@ -1,0 +1,7 @@
+# The web address of your book, as readers open it. Only pages under this
+# address are counted. Give several addresses separated by commas, for example
+# a development copy and the published copy.
+BOOK_URL=https://example.org/my-book/
+
+# The password for your dashboard at https://<your-worker>/dashboard
+DASHBOARD_PASSWORD=choose-a-long-password

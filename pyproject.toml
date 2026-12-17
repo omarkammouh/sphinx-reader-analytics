@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sphinx-reader-analytics"
+version = "0.1.0"
+description = "Anonymous reader analytics for Sphinx, Jupyter Book and TeachBooks books: page views and active reading time, stored in the book owner's own Cloudflare account and shown on a private dashboard."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Omar Kammouh" }]
+requires-python = ">=3.9"
+dependencies = ["sphinx>=5"]
+keywords = ["sphinx", "jupyter-book", "teachbooks", "analytics", "cloudflare", "privacy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Sphinx :: Extension",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: JavaScript",
+    "Topic :: Documentation :: Sphinx",
+]
+
+[project.urls]
+Homepage = "https://github.com/omarkammouh/sphinx-reader-analytics"
+Repository = "https://github.com/omarkammouh/sphinx-reader-analytics"
+Issues = "https://github.com/omarkammouh/sphinx-reader-analytics/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["sphinx_reader_analytics*"]
+
+[tool.setuptools.package-data]
+sphinx_reader_analytics = ["static/*.js"]

@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+dist/
+build/
+*.egg-info/
+__pycache__/
+.pytest_cache/
