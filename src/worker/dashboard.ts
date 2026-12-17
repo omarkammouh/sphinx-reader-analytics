@@ -54,7 +54,9 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   <div class="top"><h1>Book analytics</h1>
     <div class="links" id="author-links" hidden><a href="/settings">Settings and set-up lines</a>
       <form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
-    <div class="links" id="visitor-links" hidden><a href="/login">Sign in (author)</a></div></div>
+    <div class="links" id="visitor-links" hidden><a href="/login">Sign in (author)</a></div>
+    <div class="links" id="demo-links" hidden><span>Demo</span>
+      <form method="post" action="/logout"><button type="submit">Sign out</button></form></div></div>
   <p class="note">Anonymous reader figures. Days run in UTC. Finished days are added up each night; today is brought up to date when this page opens, within a minute for most books.</p>
   <div class="filters">
     <label>Period
@@ -186,7 +188,8 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
       })
       .then(function (data) {
         $('author-links').hidden = !data.signed_in;
-        $('visitor-links').hidden = Boolean(data.signed_in);
+        $('demo-links').hidden = !data.demo;
+        $('visitor-links').hidden = Boolean(data.signed_in || data.demo);
         $('status').textContent = data.today_updated_at ? 'Today counted up to ' + new Date(data.today_updated_at).toLocaleTimeString() + '.' : '';
         var t = data.totals || {};
         $('t-visits').textContent = number.format(t.visits || 0);

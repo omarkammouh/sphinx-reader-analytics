@@ -229,6 +229,24 @@ describe('first-visit setup', () => {
 });
 
 describe('set up by Cloudflare variables', () => {
+  it('with DEMO_PASSWORD, shows it on the sign-in page and opens only the dashboard', async () => {
+    env = { DB: d1.asD1(), DEMO_PASSWORD: 'demo-1234', BOOK_URL: `${BOOK}/my-book/` };
+    expect((await get('/dashboard')).status).toBe(303);
+    expect(await (await get('/login')).text()).toContain('demo-1234');
+    expect((await form('/login', { password: 'wrong-wrong' })).status).toBe(401);
+    const ok = await form('/login', { password: 'demo-1234' });
+    expect(ok.status).toBe(303);
+    const cookie = cookieOf(ok);
+    expect(cookie).toMatch(/^ra_session=\d+\.demo\.[0-9a-f]{64}$/);
+    expect((await get('/dashboard', cookie)).status).toBe(200);
+    const report = await (await get('/api/v1/report', cookie)).json() as { demo: boolean; signed_in: boolean };
+    expect(report).toMatchObject({ demo: true, signed_in: false });
+    expect((await get('/settings', cookie)).status).toBe(303);
+    expect((await form('/settings', { book_url: '', public_dashboard: '1' }, cookie)).status).toBe(303);
+    // A forged role does not pass.
+    expect((await get('/settings', cookie.replace('.demo.', '.author.'))).status).toBe(303);
+  });
+
   it('with PUBLIC_DASHBOARD only, shows the dashboard to everyone and connects to the book', async () => {
     env = { DB: d1.asD1(), PUBLIC_DASHBOARD: '1' };
     expect((await get('/')).status).toBe(303);

@@ -10,7 +10,7 @@ The extension does not use cookies. It does not store IP addresses and does not 
 
 There are two parts, and both are in this repository:
 
-1. **The extension.** You add it to your book. It puts an **Analytics** button at the top of every page. Before you set it up, the button says **Set up analytics**, shows only on your own preview (never to readers) and opens a setup guide that comes with the extension. After setup, every published page counts its readers, and the button opens your dashboard. The dashboard needs your password, unless you make it public under **Settings**.
+1. **The extension.** You add it to your book. It puts a chart icon at the top of every page, next to the other icons. Before you set it up, it says **Set up analytics**, shows only on your own preview (never to readers) and opens a setup guide that comes with the extension. After setup, every published page counts its readers, and the icon opens your dashboard. The dashboard needs your password, unless you make it public under **Settings**.
 2. **The analytics Worker.** This is a small program that runs in your own free Cloudflare account. It serves the counting script, stores the events in a Cloudflare D1 database, adds them up every night and shows your dashboard.
 
 ## Set up (about 10 minutes, once)
@@ -38,7 +38,7 @@ Then build a preview of your book and click **Set up analytics** at the top of a
 
 3. Open the address Cloudflare shows, which ends in `workers.dev`, and choose a password.
 4. Copy the line `reader_analytics_endpoint` it shows into your book's `_config.yml`, and publish your book.
-5. Click **Analytics** at the top of your book. The first visit to your published book connects the statistics to it.
+5. Click the chart icon at the top of your book and sign in. The first visit to your published book connects the statistics to it.
 
 ## Settings
 
@@ -48,7 +48,7 @@ Then build a preview of your book and click **Set up analytics** at the top of a
 
 Only the published book is counted. The extension takes its address from `html_baseurl`, which most books already set, so local previews are not counted.
 
-To change your password, to check which book is connected, or to let your readers see the dashboard, open **Settings** in your dashboard. The [example book](https://omarkammouh.github.io/sphinx-reader-analytics-example/main/) shows a book with a public dashboard. If you prefer, set `DASHBOARD_PASSWORD` (and optionally `BOOK_URL`) as variables of your Worker in Cloudflare; they then take the place of the setup page.
+To change your password, to check which book is connected, or to let your readers see the dashboard, open **Settings** in your dashboard. The [example book](https://omarkammouh.github.io/sphinx-reader-analytics-example/main/) shows a set-up book; its sign-in page gives a demo password. If you prefer, set `DASHBOARD_PASSWORD` (and optionally `BOOK_URL`) as variables of your Worker in Cloudflare; they then take the place of the setup page.
 
 ## What the dashboard shows
 

@@ -75,10 +75,11 @@ export function setupPage(error = ''): string {
     <p class="muted">Only the first person to fill in this page can set up this Worker. After that, the page is locked.</p>`);
 }
 
-export function loginPage(error = ''): string {
+export function loginPage(error = '', demoPassword = ''): string {
   return page('Sign in: book analytics', `
     <h1>Book analytics</h1>
     ${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
+    ${demoPassword ? `<div class="card"><p><b>This is a demo.</b> Sign in with the password <code>${escapeHtml(demoPassword)}</code> to see this book's reader statistics. In your own book, only you know the password.</p></div>` : ''}
     <form method="post" action="/login" class="card">
       <label for="password">Dashboard password</label>
       <input type="password" id="password" name="password" required autocomplete="current-password" autofocus>
@@ -118,7 +119,7 @@ export function setupDonePage(workerOrigin: string): string {
     <p>Now add the analytics to your book. The text below already contains your own Worker address, so you only copy and paste it.</p>
     ${bookLines(workerOrigin)}
     <h2>Your dashboard</h2>
-    <p>Your figures are at <a href="/dashboard">${escapeHtml(workerOrigin)}/dashboard</a>. In your book, the <b>Analytics</b> button at the top of each page also opens it. You can find these steps again under Settings in the dashboard.</p>
+    <p>Your figures are at <a href="/dashboard">${escapeHtml(workerOrigin)}/dashboard</a>. In your book, the chart icon at the top of each page also opens it. You can find these steps again under Settings in the dashboard.</p>
     <a class="button" href="/dashboard">Open my dashboard</a>`);
 }
 

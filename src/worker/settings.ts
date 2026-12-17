@@ -33,7 +33,7 @@ export async function loadSettings(env: Env, now = Date.now()): Promise<Settings
     bookUrls: env.BOOK_URL || stored.book_urls || '',
     passwordHash: stored.password_hash || '',
     sessionKey: stored.session_key || '',
-    setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD) || env.PUBLIC_DASHBOARD === '1',
+    setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD) || env.PUBLIC_DASHBOARD === '1' || Boolean(env.DEMO_PASSWORD),
     publicDashboard: env.PUBLIC_DASHBOARD === '1' || stored.public_dashboard === '1',
   };
   cache = { at: now, db: env.DB, settings };
@@ -98,18 +98,27 @@ async function hmac(keyHex: string, message: string): Promise<string> {
 
 export const SESSION_COOKIE = 'ra_session';
 
-/** A signed cookie value "<expiry ms>.<signature>". */
-export async function createSession(settings: Settings, now = Date.now()): Promise<string> {
+/** Who is signed in: the author, or a demo visitor (dashboard only). */
+export type Role = 'author' | 'demo';
+
+/** A signed cookie value "<expiry ms>.<role>.<signature>". */
+export async function createSession(settings: Settings, role: Role = 'author', now = Date.now()): Promise<string> {
   const expires = now + SESSION_DAYS * 86_400_000;
-  return `${expires}.${await hmac(settings.sessionKey, String(expires))}`;
+  return `${expires}.${role}.${await hmac(settings.sessionKey, `${expires}.${role}`)}`;
+}
+
+/** The role of a valid sign-in cookie, or null. */
+export async function sessionRole(request: Request, settings: Settings, now = Date.now()): Promise<Role | null> {
+  if (!settings.sessionKey) return null;
+  const cookie = request.headers.get('Cookie') || '';
+  const match = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([0-9]+)\\.(author|demo)\\.([0-9a-f]{64})`));
+  if (!match || Number(match[1]) < now) return null;
+  const valid = equalBytes(fromHex(await hmac(settings.sessionKey, `${match[1]}.${match[2]}`)), fromHex(match[3]));
+  return valid ? (match[2] as Role) : null;
 }
 
 export async function hasSession(request: Request, settings: Settings, now = Date.now()): Promise<boolean> {
-  if (!settings.sessionKey) return false;
-  const cookie = request.headers.get('Cookie') || '';
-  const match = cookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([0-9]+)\\.([0-9a-f]{64})`));
-  if (!match || Number(match[1]) < now) return false;
-  return equalBytes(fromHex(await hmac(settings.sessionKey, match[1])), fromHex(match[2]));
+  return (await sessionRole(request, settings, now)) === 'author';
 }
 
 export function sessionCookie(value: string, secure: boolean, maxAgeDays = SESSION_DAYS): string {

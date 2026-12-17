@@ -10,6 +10,8 @@ export interface Env {
   DASHBOARD_PASSWORD?: string;
   /** "1": the dashboard is open to everyone (used for the public demo book). */
   PUBLIC_DASHBOARD?: string;
+  /** A password shown on the sign-in page, for a public demo; it opens the dashboard but never the settings. */
+  DEMO_PASSWORD?: string;
 }
 
 export type EventType = 'page_view' | 'engagement';

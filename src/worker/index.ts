@@ -8,7 +8,7 @@ import { ensureSchema } from './schema';
 import TRACKER_JS from '../tracker/reader-analytics.txt';
 import { loginPage, page, settingsPage, setupDonePage, setupPage } from './pages';
 import {
-  checkPassword, connectBook, createSession, ensureSessionKey, hasSession, loadSettings, saveSetup,
+  checkPassword, connectBook, createSession, ensureSessionKey, loadSettings, saveSetup, sessionRole,
   sessionCookie, updateSettings,
 } from './settings';
 
@@ -158,18 +158,22 @@ async function setup(request: Request, env: Env, url: URL): Promise<Response> {
 async function login(request: Request, env: Env, url: URL): Promise<Response> {
   let settings = await loadSettings(env);
   if (!settings.setUp) return redirect('/');
-  if (!settings.passwordHash && !env.DASHBOARD_PASSWORD) {
+  const demo = env.DEMO_PASSWORD || '';
+  if (!settings.passwordHash && !env.DASHBOARD_PASSWORD && !demo) {
     return html(page('Book analytics', '<h1>Book analytics</h1><p>This dashboard is open to everyone and has no author sign-in.</p><p><a href="/dashboard">Open the dashboard</a></p>'));
   }
-  if (request.method !== 'POST') return html(loginPage());
-  if (!sameOrigin(request, url)) return html(loginPage('Please use the form on this page.'), 403);
+  if (request.method !== 'POST') return html(loginPage('', demo));
+  if (!sameOrigin(request, url)) return html(loginPage('Please use the form on this page.', demo), 403);
   if (await tooManyAttempts(request, env)) {
-    return html(loginPage('Too many attempts. Please wait a minute and try again.'), 429, { 'Retry-After': '60' });
+    return html(loginPage('Too many attempts. Please wait a minute and try again.', demo), 429, { 'Retry-After': '60' });
   }
   const password = String((await request.formData()).get('password') || '');
-  if (!(await checkPassword(env, settings, password))) return html(loginPage('That password is not right.'), 401);
+  let role: 'author' | 'demo' | null = null;
+  if ((settings.passwordHash || env.DASHBOARD_PASSWORD) && await checkPassword(env, settings, password)) role = 'author';
+  else if (demo && password === demo) role = 'demo';
+  if (!role) return html(loginPage('That password is not right.', demo), 401);
   settings = await ensureSessionKey(env, settings);
-  return redirect('/dashboard', { 'Set-Cookie': sessionCookie(await createSession(settings), url.protocol === 'https:') });
+  return redirect('/dashboard', { 'Set-Cookie': sessionCookie(await createSession(settings, role), url.protocol === 'https:') });
 }
 
 async function settingsRoute(request: Request, env: Env, url: URL): Promise<Response> {
@@ -198,7 +202,7 @@ async function settingsRoute(request: Request, env: Env, url: URL): Promise<Resp
   return html(settingsPage(url.origin, fresh.bookUrls, fresh.publicDashboard, 'Your settings are saved.'), 200, headers);
 }
 
-async function report(url: URL, env: Env, signedIn = true): Promise<Response> {
+async function report(url: URL, env: Env, signedIn = true, demo = false): Promise<Response> {
   const today = utcDay(Date.now());
   const from = url.searchParams.get('from') || addDays(today, -29);
   const to = url.searchParams.get('to') || today;
@@ -207,7 +211,7 @@ async function report(url: URL, env: Env, signedIn = true): Promise<Response> {
   }
   const country = (url.searchParams.get('country') || '').toUpperCase().slice(0, 2);
   const device = (url.searchParams.get('device') || '').slice(0, 10);
-  return json({ ...(await buildReport(env.DB, { from, to, country, device })), signed_in: signedIn });
+  return json({ ...(await buildReport(env.DB, { from, to, country, device })), signed_in: signedIn, demo });
 }
 
 export default {
@@ -241,13 +245,16 @@ export default {
     if (path === '/dashboard' || path === '/settings' || path === '/api/v1/report') {
       const settings = await loadSettings(env);
       if (!settings.setUp) return redirect('/');
-      const signedIn = await hasSession(request, settings);
-      // A public dashboard can be read by anyone; settings always need the password.
-      const openToAll = settings.publicDashboard && path !== '/settings' && request.method === 'GET';
-      if (!signedIn && !openToAll) {
+      const role = await sessionRole(request, settings);
+      const signedIn = role === 'author';
+      // A public dashboard can be read by anyone, and a demo sign-in opens the
+      // dashboard too; settings always need the author's password.
+      const canRead = signedIn || role === 'demo' || settings.publicDashboard;
+      const allowed = path === '/settings' ? signedIn : canRead && (request.method === 'GET' || signedIn);
+      if (!allowed) {
         return path === '/api/v1/report' ? json({ error: 'Sign in first' }, 401) : redirect('/login');
       }
-      if (path === '/api/v1/report') return report(url, env, signedIn);
+      if (path === '/api/v1/report') return report(url, env, signedIn, role === 'demo');
       if (path === '/settings') return settingsRoute(request, env, url);
       return html(DASHBOARD_HTML);
     }

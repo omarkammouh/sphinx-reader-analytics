@@ -43,8 +43,10 @@
     }
     link.title = label;
     link.setAttribute('aria-label', label);
+    // After setup: an icon like the other header buttons. Before setup (only on
+    // the author's preview): the icon with a short text, as an invitation.
     link.innerHTML = '<span class="btn__icon-container"><i class="fa-solid fa-chart-column"></i></span>' +
-      '<span class="reader-analytics-btn__text">' + (endpoint ? 'Analytics' : 'Set up analytics') + '</span>';
+      (endpoint ? '' : '<span class="reader-analytics-btn__text">Set up analytics</span>');
 
     var header = document.querySelector('.article-header-buttons');
     if (header) {
