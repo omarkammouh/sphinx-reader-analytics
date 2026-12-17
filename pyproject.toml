@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sphinx-reader-analytics"
-version = "0.2.0"
+version = "0.3.0"
 description = "Anonymous reader analytics for Sphinx, Jupyter Book and TeachBooks books: page views and active reading time, stored in the book owner's own Cloudflare account and shown on a private dashboard."
 readme = "README.md"
 license = { text = "MIT" }
@@ -32,4 +32,4 @@ where = ["src"]
 include = ["sphinx_reader_analytics*"]
 
 [tool.setuptools.package-data]
-sphinx_reader_analytics = ["static/*.js", "static/*.css"]
+sphinx_reader_analytics = ["static/*.js", "static/*.css", "static/*.html", "static/reader-analytics-setup/*.png"]

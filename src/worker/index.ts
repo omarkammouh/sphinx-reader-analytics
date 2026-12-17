@@ -171,31 +171,31 @@ async function login(request: Request, env: Env, url: URL): Promise<Response> {
 
 async function settingsRoute(request: Request, env: Env, url: URL): Promise<Response> {
   const settings = await loadSettings(env);
-  if (request.method !== 'POST') return html(settingsPage(url.origin, settings.bookUrls));
-  if (!sameOrigin(request, url)) return html(settingsPage(url.origin, settings.bookUrls, '', 'Please use the form on this page.'), 403);
+  if (request.method !== 'POST') return html(settingsPage(url.origin, settings.bookUrls, settings.publicDashboard));
+  if (!sameOrigin(request, url)) return html(settingsPage(url.origin, settings.bookUrls, settings.publicDashboard, '', 'Please use the form on this page.'), 403);
   if (env.BOOK_URL) {
-    return html(settingsPage(url.origin, settings.bookUrls, '', 'These settings are set in Cloudflare (BOOK_URL), so change them there.'), 400);
+    return html(settingsPage(url.origin, settings.bookUrls, settings.publicDashboard, '', 'These settings are set in Cloudflare (BOOK_URL), so change them there.'), 400);
   }
   const form = await request.formData();
   const password = String(form.get('password') || '');
   if (password && password.length < 10) {
-    return html(settingsPage(url.origin, settings.bookUrls, '', 'The new password needs at least 10 characters.'), 400);
+    return html(settingsPage(url.origin, settings.bookUrls, settings.publicDashboard, '', 'The new password needs at least 10 characters.'), 400);
   }
   const typed = String(form.get('book_url') || '').trim();
   let bookUrls = '';
   if (typed) {
     try { bookUrls = checkBookUrls(typed); } catch (error) {
-      return html(settingsPage(url.origin, settings.bookUrls, '', (error as Error).message), 400);
+      return html(settingsPage(url.origin, settings.bookUrls, settings.publicDashboard, '', (error as Error).message), 400);
     }
   }
-  await updateSettings(env, bookUrls, password);
+  await updateSettings(env, bookUrls, password, form.get('public_dashboard') === '1');
   const fresh = await loadSettings(env);
   const headers: HeadersInit = password
     ? { 'Set-Cookie': sessionCookie(await createSession(fresh), url.protocol === 'https:') } : {};
-  return html(settingsPage(url.origin, fresh.bookUrls, 'Your settings are saved.'), 200, headers);
+  return html(settingsPage(url.origin, fresh.bookUrls, fresh.publicDashboard, 'Your settings are saved.'), 200, headers);
 }
 
-async function report(url: URL, env: Env): Promise<Response> {
+async function report(url: URL, env: Env, signedIn = true): Promise<Response> {
   const today = utcDay(Date.now());
   const from = url.searchParams.get('from') || addDays(today, -29);
   const to = url.searchParams.get('to') || today;
@@ -204,7 +204,7 @@ async function report(url: URL, env: Env): Promise<Response> {
   }
   const country = (url.searchParams.get('country') || '').toUpperCase().slice(0, 2);
   const device = (url.searchParams.get('device') || '').slice(0, 10);
-  return json(await buildReport(env.DB, { from, to, country, device }));
+  return json({ ...(await buildReport(env.DB, { from, to, country, device })), signed_in: signedIn });
 }
 
 export default {
@@ -238,10 +238,13 @@ export default {
     if (path === '/dashboard' || path === '/settings' || path === '/api/v1/report') {
       const settings = await loadSettings(env);
       if (!settings.setUp) return redirect('/');
-      if (!(await hasSession(request, settings))) {
+      const signedIn = await hasSession(request, settings);
+      // A public dashboard can be read by anyone; settings always need the password.
+      const openToAll = settings.publicDashboard && path !== '/settings' && request.method === 'GET';
+      if (!signedIn && !openToAll) {
         return path === '/api/v1/report' ? json({ error: 'Sign in first' }, 401) : redirect('/login');
       }
-      if (path === '/api/v1/report') return report(url, env);
+      if (path === '/api/v1/report') return report(url, env, signedIn);
       if (path === '/settings') return settingsRoute(request, env, url);
       return html(DASHBOARD_HTML);
     }

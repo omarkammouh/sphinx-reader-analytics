@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set up reader statistics for your book</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6477; --line:#e3e6ec; --bg:#f7f8fa; --card:#fff; --accent:#2f6fd6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e8ebf1; --muted:#a3abbb; --line:#2c3340; --bg:#141820; --card:#1c212b; --accent:#6ea0f0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:720px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  h2 { font-size:19px; margin:0 0 10px; display:flex; gap:10px; align-items:center; }
+  h2 b { flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:15px; }
+  p { margin:0 0 12px; }
+  .muted { color:var(--muted); font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin:18px 0; }
+  img.shot { display:block; max-width:100%; width:480px; border:1px solid var(--line); border-radius:8px; margin:12px 0 4px; }
+  code { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:14px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up reader statistics for your book</h1>
+  <p>See how many people read your book, which pages they open and how long they read them. Setting it up takes about 10 minutes, once. The red boxes in the pictures show what to click.</p>
+  <p class="muted">You need a free <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare account</a> and a free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account</a>. Create them first if you do not have them yet.</p>
+
+  <div class="card">
+    <h2><b>1</b> Create your analytics</h2>
+    <p>Click this button. It opens Cloudflare.</p>
+    <p><a href="https://deploy.workers.cloudflare.com/?url=https://github.com/omarkammouh/sphinx-reader-analytics" target="_blank" rel="noopener"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a></p>
+    <p>Click <b>New GitHub connection</b> and allow it. You do this only the first time. Then click <b>Deploy</b>. Leave all other fields as they are.</p>
+    <img class="shot" src="reader-analytics-setup/step1-cloudflare-deploy.png" alt="Cloudflare's setup page, with New GitHub connection and Deploy marked">
+    <p>Wait one or two minutes until Cloudflare says it is finished. It then shows the address of your analytics, which ends in <code>workers.dev</code>. Click that address.</p>
+  </div>
+
+  <div class="card">
+    <h2><b>2</b> Choose a password</h2>
+    <p>Your analytics page opens. Type a password twice and click <b>Finish setup</b>. Keep the password in your password manager.</p>
+    <img class="shot" src="reader-analytics-setup/step2-choose-password.png" alt="The setup page with the two password fields and Finish setup marked">
+  </div>
+
+  <div class="card">
+    <h2><b>3</b> Copy the text into your book</h2>
+    <p>The next page shows the text for your book, with your own address already filled in. Click <b>Copy</b> and paste it into <code>_config.yml</code>. Your book already has the extension, so only the line <code>reader_analytics_endpoint</code> is new. Then publish your book as you always do.</p>
+    <img class="shot" src="reader-analytics-setup/step3-copy-lines.png" alt="The page with the text to copy and the Copy buttons marked">
+  </div>
+
+  <div class="card">
+    <h2><b>4</b> Open your statistics</h2>
+    <p>Open your published book and click <b>Analytics</b> at the top of any page. The first visit connects the statistics to your book. From then on, every reader is counted.</p>
+    <img class="shot" src="reader-analytics-setup/step4-dashboard.png" alt="The dashboard with visits, page views and reading time">
+    <p class="muted">Under <b>Settings</b> in the dashboard you can check which book is connected, change your password, and choose whether your readers may see the statistics too.</p>
+  </div>
+</main>
+</body>
+</html>

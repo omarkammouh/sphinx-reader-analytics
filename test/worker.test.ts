@@ -192,6 +192,26 @@ describe('first-visit setup', () => {
     expect((await form('/login', { password: 'a-new-password' })).status).toBe(303);
   });
 
+  it('opens the dashboard to everyone when the author makes it public', async () => {
+    await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
+    expect((await get('/dashboard')).status).toBe(303);
+    const cookie = cookieOf(await form('/login', { password: 'a-long-password' }));
+    await form('/settings', { book_url: '', public_dashboard: '1' }, cookie);
+    clearSettingsCache();
+    expect((await get('/dashboard')).status).toBe(200);
+    const visitor = await (await get('/api/v1/report')).json() as { signed_in: boolean };
+    expect(visitor.signed_in).toBe(false);
+    // Settings still need the password.
+    expect((await get('/settings')).status).toBe(303);
+    expect((await form('/settings', { book_url: '' })).status).toBe(303);
+    const author = await (await get('/api/v1/report', cookie)).json() as { signed_in: boolean };
+    expect(author.signed_in).toBe(true);
+    // Switching it off closes the dashboard again.
+    await form('/settings', { book_url: '' }, cookie);
+    clearSettingsCache();
+    expect((await get('/dashboard')).status).toBe(303);
+  });
+
   it('serves the tracker and an open health check', async () => {
     const tracker = await get('/tracker.js');
     expect(tracker.headers.get('Content-Type')).toContain('javascript');

@@ -2,8 +2,8 @@
 
 Adds an **Analytics** button to the page header. Before the book is set up,
 the button shows only on the author's own preview (localhost or an opened
-file) and opens a short guided setup. After setup it opens the author's
-password-protected dashboard, and every published page counts its readers.
+file) and opens the setup guide that ships with this extension. After setup
+it opens the dashboard, and every published page counts its readers.
 
 Enable it like any Sphinx extension (in Jupyter Book / TeachBooks:
 ``sphinx.extra_extensions: [sphinx_reader_analytics]``). Settings:
@@ -12,8 +12,6 @@ Enable it like any Sphinx extension (in Jupyter Book / TeachBooks:
   Worker, for example ``https://book-analytics.your-name.workers.dev``. The
   guided setup gives you this line. Empty means not set up: readers see
   nothing and nothing is counted.
-- ``reader_analytics_setup_url`` (str): the guided setup page the button
-  opens before setup.
 
 The extension counts only the published book: it takes the book's address
 from ``html_baseurl`` when it is set, so local previews are never counted.
@@ -22,11 +20,10 @@ from ``html_baseurl`` when it is set, so local previews are never counted.
 import json
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 _STATIC = Path(__file__).resolve().parent / "static"
 _CONFIG_JS = "sphinx-reader-analytics-config.js"
-_SETUP_URL = "https://omarkammouh.github.io/sphinx-reader-analytics-example/main/set_up.html"
 
 
 def _on_builder_inited(app):
@@ -52,15 +49,14 @@ def _on_builder_inited(app):
     if not endpoint:
         logger.info(
             "sphinx_reader_analytics: reader statistics are not set up yet. "
-            "Open your book's preview and click Analytics, or go to %s",
-            config.reader_analytics_setup_url,
+            "Open your book's preview and click 'Set up analytics' at the top of a page "
+            "(or open _static/reader-analytics-setup.html in the built book)."
         )
 
     book_url = (getattr(config, "html_baseurl", "") or "").strip()
     runtime = {
         "endpoint": endpoint,
         "bookUrls": [book_url] if book_url else [],
-        "setupUrl": config.reader_analytics_setup_url,
     }
     # A named file, not an inline script: the Jupyter Book / TeachBooks stack
     # can duplicate inline scripts in the page head.
@@ -83,7 +79,6 @@ def _on_builder_inited(app):
 
 def setup(app):
     app.add_config_value("reader_analytics_endpoint", "", "html")
-    app.add_config_value("reader_analytics_setup_url", _SETUP_URL, "html")
     app.connect("builder-inited", _on_builder_inited)
     return {
         "version": __version__,

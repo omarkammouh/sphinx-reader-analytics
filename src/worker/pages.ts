@@ -23,6 +23,7 @@ const STYLE = `
   .muted { color:var(--muted); font-size:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin:16px 0; }
   label { display:block; font-weight:600; margin:16px 0 4px; }
+  label.check { display:flex; gap:8px; align-items:center; }
   .hint { color:var(--muted); font-size:14px; margin:0 0 6px; font-weight:400; }
   input[type=text], input[type=url], input[type=password] { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
   button, .button { display:inline-block; font:inherit; font-weight:600; padding:10px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; text-decoration:none; margin-top:18px; }
@@ -121,7 +122,7 @@ export function setupDonePage(workerOrigin: string): string {
     <a class="button" href="/dashboard">Open my dashboard</a>`);
 }
 
-export function settingsPage(workerOrigin: string, bookUrls: string, message = '', error = ''): string {
+export function settingsPage(workerOrigin: string, bookUrls: string, publicDashboard: boolean, message = '', error = ''): string {
   const connected = bookUrls.trim();
   return page('Settings: book analytics', `
     <nav><a href="/dashboard">Back to the dashboard</a></nav>
@@ -139,6 +140,8 @@ export function settingsPage(workerOrigin: string, bookUrls: string, message = '
       <label for="book_url">Web address of your book</label>
       <p class="hint">Only change this if the address above is wrong. Separate several addresses with commas.</p>
       <input type="text" id="book_url" name="book_url" value="${escapeHtml(connected)}" placeholder="https://example.org/my-book/">
+      <label class="check"><input type="checkbox" name="public_dashboard" value="1"${publicDashboard ? ' checked' : ''}> Anyone can see the dashboard</label>
+      <p class="hint">Readers who click <b>Analytics</b> in your book then see the figures without a password. Only you can change these settings.</p>
       <label for="password">New password</label>
       <p class="hint">Leave empty to keep your password.</p>
       <input type="password" id="password" name="password" minlength="10" autocomplete="new-password">

@@ -2,16 +2,19 @@
  * The Analytics button in the page header.
  *
  * Set up (reader_analytics_endpoint given): shown on every page; opens the
- * author's dashboard, which asks for the password. Readers who click it see
- * only the sign-in page.
+ * dashboard. It asks for the author's password unless the author made the
+ * dashboard public in its Settings.
  *
  * Not set up: shown only on the author's own preview (localhost or an opened
- * file), never on the published book; opens the guided setup.
+ * file), never on the published book; opens the setup guide that ships with
+ * the extension (_static/reader-analytics-setup.html).
  */
 (function () {
   'use strict';
 
   var config = window.sphinxReaderAnalytics || {};
+  // The setup guide ships with the extension, next to this script in _static/.
+  var here = document.currentScript && document.currentScript.src;
   var endpoint = String(config.endpoint || '');
   var loc = window.location;
   var preview = loc.protocol === 'file:' ||
@@ -21,13 +24,12 @@
 
   var target;
   var label;
+  var newTab = Boolean(endpoint);
   if (endpoint) {
     target = endpoint + '/dashboard';
     label = 'Reader statistics (for the author)';
   } else {
-    var setup = String(config.setupUrl || '');
-    var book = (config.bookUrls || [])[0];
-    target = setup + (book ? (setup.indexOf('?') < 0 ? '?' : '&') + 'book=' + encodeURIComponent(book) : '');
+    target = here ? new URL('reader-analytics-setup.html', here).href : 'reader-analytics-setup.html';
     label = 'Set up reader statistics for this book';
   }
 
@@ -35,8 +37,10 @@
     var link = document.createElement('a');
     link.className = 'btn btn-sm reader-analytics-btn' + (endpoint ? '' : ' reader-analytics-btn--setup');
     link.href = target;
-    link.target = '_blank';
-    link.rel = 'noopener';
+    if (newTab) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
     link.title = label;
     link.setAttribute('aria-label', label);
     link.innerHTML = '<span class="btn__icon-container"><i class="fa-solid fa-chart-column"></i></span>' +

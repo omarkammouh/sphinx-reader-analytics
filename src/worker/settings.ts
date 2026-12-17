@@ -11,6 +11,8 @@ export interface Settings {
   passwordHash: string;
   sessionKey: string;
   setUp: boolean;
+  /** Anyone may open the dashboard; changing settings still needs the password. */
+  publicDashboard: boolean;
 }
 
 const CACHE_MS = 60_000;
@@ -32,6 +34,7 @@ export async function loadSettings(env: Env, now = Date.now()): Promise<Settings
     passwordHash: stored.password_hash || '',
     sessionKey: stored.session_key || '',
     setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD),
+    publicDashboard: stored.public_dashboard === '1',
   };
   cache = { at: now, db: env.DB, settings };
   return settings;
@@ -149,11 +152,13 @@ export async function ensureSessionKey(env: Env, settings: Settings): Promise<Se
 }
 
 /** Changes the book address and, when given, the password (settings page). */
-export async function updateSettings(env: Env, bookUrls: string, password: string): Promise<void> {
+export async function updateSettings(env: Env, bookUrls: string, password: string, publicDashboard = false): Promise<void> {
   // An empty address disconnects the book; its next visit connects it again.
   const statements = [bookUrls
     ? env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('book_urls', ?1)`).bind(bookUrls)
     : env.DB.prepare(`DELETE FROM settings WHERE key = 'book_urls'`)];
+  statements.push(env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('public_dashboard', ?1)`)
+    .bind(publicDashboard ? '1' : '0'));
   if (password) {
     statements.push(
       env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('password_hash', ?1)`)
