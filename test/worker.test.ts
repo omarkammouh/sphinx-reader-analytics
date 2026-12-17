@@ -4,6 +4,8 @@ import worker from '../src/worker/index';
 import { addDays, aggregateDay, buildReport, insertEvents, runDailyJob, utcDay } from '../src/worker/store';
 import type { Env, StoredEvent } from '../src/worker/types';
 import { clearSettingsCache } from '../src/worker/settings';
+import { ensureSchema, resetSchemaCache } from '../src/worker/schema';
+import { DatabaseSync } from 'node:sqlite';
 import { FakeD1 } from './d1-sqlite';
 
 const BOOK = 'https://example.org';
@@ -91,6 +93,18 @@ describe('collecting events', () => {
       method: 'OPTIONS', headers: { Origin: BOOK },
     }), env);
     expect(response.status).toBe(204);
+  });
+});
+
+describe('tables', () => {
+  it('creates its own tables on an empty database', async () => {
+    resetSchemaCache();
+    const empty = new FakeD1();
+    empty.db = new DatabaseSync(':memory:');
+    await ensureSchema(empty.asD1());
+    const names = empty.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map((row) => (row as { name: string }).name);
+    expect(names).toEqual(['aggregated_days', 'daily_dimensions', 'daily_page_dimensions', 'events', 'settings']);
+    resetSchemaCache();
   });
 });
 

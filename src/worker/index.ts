@@ -4,6 +4,7 @@ import {
 } from './validation';
 import { addDays, buildReport, insertEvents, runDailyJob, utcDay } from './store';
 import { DASHBOARD_HTML } from './dashboard';
+import { ensureSchema } from './schema';
 import { loginPage, page, settingsPage, setupDonePage, setupPage } from './pages';
 import {
   checkPassword, createSession, ensureSessionKey, hasSession, loadSettings, saveSetup,
@@ -189,6 +190,7 @@ async function report(url: URL, env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    await ensureSchema(env.DB);
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === '/api/v1/events') return events(request, env);
@@ -218,6 +220,7 @@ export default {
   // shows as a failed invocation in the Worker's logs.
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     try {
+      await ensureSchema(env.DB);
       await runDailyJob(env.DB);
     } catch (error) {
       console.error('daily analytics job failed', error instanceof Error ? error.message : 'unknown');
