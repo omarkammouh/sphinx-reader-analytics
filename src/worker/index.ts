@@ -158,6 +158,9 @@ async function setup(request: Request, env: Env, url: URL): Promise<Response> {
 async function login(request: Request, env: Env, url: URL): Promise<Response> {
   let settings = await loadSettings(env);
   if (!settings.setUp) return redirect('/');
+  if (!settings.passwordHash && !env.DASHBOARD_PASSWORD) {
+    return html(page('Book analytics', '<h1>Book analytics</h1><p>This dashboard is open to everyone and has no author sign-in.</p><p><a href="/dashboard">Open the dashboard</a></p>'));
+  }
   if (request.method !== 'POST') return html(loginPage());
   if (!sameOrigin(request, url)) return html(loginPage('Please use the form on this page.'), 403);
   if (await tooManyAttempts(request, env)) {

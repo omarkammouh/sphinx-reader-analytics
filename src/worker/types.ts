@@ -8,6 +8,8 @@ export interface Env {
   /** One or more book addresses, separated by commas. */
   BOOK_URL?: string;
   DASHBOARD_PASSWORD?: string;
+  /** "1": the dashboard is open to everyone (used for the public demo book). */
+  PUBLIC_DASHBOARD?: string;
 }
 
 export type EventType = 'page_view' | 'engagement';

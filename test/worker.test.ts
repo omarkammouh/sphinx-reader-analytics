@@ -229,6 +229,15 @@ describe('first-visit setup', () => {
 });
 
 describe('set up by Cloudflare variables', () => {
+  it('with PUBLIC_DASHBOARD only, shows the dashboard to everyone and connects to the book', async () => {
+    env = { DB: d1.asD1(), PUBLIC_DASHBOARD: '1' };
+    expect((await get('/')).status).toBe(303);
+    expect((await get('/dashboard')).status).toBe(200);
+    expect((await get('/settings')).status).toBe(303);
+    expect(await (await get('/login')).text()).toContain('open to everyone');
+    expect((await post([clientEvent()])).status).toBe(202);
+  });
+
   it('signs in with DASHBOARD_PASSWORD and serves the dashboard', async () => {
     expect((await get('/dashboard')).status).toBe(303);
     expect((await form('/login', { password: 'nope-nope-nope' })).status).toBe(401);

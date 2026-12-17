@@ -33,8 +33,8 @@ export async function loadSettings(env: Env, now = Date.now()): Promise<Settings
     bookUrls: env.BOOK_URL || stored.book_urls || '',
     passwordHash: stored.password_hash || '',
     sessionKey: stored.session_key || '',
-    setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD),
-    publicDashboard: stored.public_dashboard === '1',
+    setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD) || env.PUBLIC_DASHBOARD === '1',
+    publicDashboard: env.PUBLIC_DASHBOARD === '1' || stored.public_dashboard === '1',
   };
   cache = { at: now, db: env.DB, settings };
   return settings;
