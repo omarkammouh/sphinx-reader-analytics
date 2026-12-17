@@ -31,7 +31,7 @@ export async function loadSettings(env: Env, now = Date.now()): Promise<Settings
     bookUrls: env.BOOK_URL || stored.book_urls || '',
     passwordHash: stored.password_hash || '',
     sessionKey: stored.session_key || '',
-    setUp: Boolean(stored.set_up_at) || Boolean(env.BOOK_URL && env.DASHBOARD_PASSWORD),
+    setUp: Boolean(stored.set_up_at) || Boolean(env.DASHBOARD_PASSWORD),
   };
   cache = { at: now, db: env.DB, settings };
   return settings;
@@ -117,7 +117,7 @@ export function sessionCookie(value: string, secure: boolean, maxAgeDays = SESSI
  * Saves the first-visit setup. Returns false when the Worker was already set
  * up: only the first setup counts.
  */
-export async function saveSetup(env: Env, bookUrls: string, password: string, now = Date.now()): Promise<boolean> {
+export async function saveSetup(env: Env, password: string, now = Date.now()): Promise<boolean> {
   const passwordHash = await hashPassword(password);
   // The key is the lock: only one setup can insert 'set_up_at'.
   const claim = await env.DB.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('set_up_at', ?1)`)
@@ -125,13 +125,18 @@ export async function saveSetup(env: Env, bookUrls: string, password: string, no
   const claimed = (claim.meta?.changes ?? 0) > 0;
   if (claimed) {
     await env.DB.batch([
-      env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('book_urls', ?1)`).bind(bookUrls),
       env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('password_hash', ?1)`).bind(passwordHash),
       env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('session_key', ?1)`).bind(randomHex(32)),
     ]);
   }
   clearSettingsCache();
   return claimed;
+}
+
+/** Connects the Worker to a book on its first visit; later calls change nothing. */
+export async function connectBook(env: Env, bookUrl: string): Promise<void> {
+  await env.DB.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('book_urls', ?1)`).bind(bookUrl).run();
+  clearSettingsCache();
 }
 
 /** Makes sure a cookie-signing key exists (needed when set up by variables). */
@@ -145,9 +150,10 @@ export async function ensureSessionKey(env: Env, settings: Settings): Promise<Se
 
 /** Changes the book address and, when given, the password (settings page). */
 export async function updateSettings(env: Env, bookUrls: string, password: string): Promise<void> {
-  const statements = [
-    env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('book_urls', ?1)`).bind(bookUrls),
-  ];
+  // An empty address disconnects the book; its next visit connects it again.
+  const statements = [bookUrls
+    ? env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('book_urls', ?1)`).bind(bookUrls)
+    : env.DB.prepare(`DELETE FROM settings WHERE key = 'book_urls'`)];
   if (password) {
     statements.push(
       env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('password_hash', ?1)`)

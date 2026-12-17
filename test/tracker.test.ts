@@ -3,12 +3,13 @@ import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(
-  new URL('../src/sphinx_reader_analytics/static/reader-analytics.js', import.meta.url), 'utf8',
+  new URL('../src/tracker/reader-analytics.txt', import.meta.url), 'utf8',
 );
 let counter = 1;
 
 interface Options {
   endpoint?: string;
+  scriptSrc?: string;
   bookUrls?: string[];
   respectDoNotTrack?: boolean;
   href?: string;
@@ -23,7 +24,7 @@ function run(options: Options = {}) {
   const shared = new Map<string, string>();
   const window = {
     sphinxReaderAnalytics: {
-      endpoint: options.endpoint ?? 'https://book-analytics.example.workers.dev',
+      endpoint: options.endpoint ?? '',
       bookUrls: options.bookUrls ?? ['https://example.org/my-book/'],
       respectDoNotTrack: options.respectDoNotTrack ?? true,
     },
@@ -41,6 +42,7 @@ function run(options: Options = {}) {
   const context = {
     window,
     document: {
+      currentScript: { src: options.scriptSrc ?? 'https://book-analytics.example.workers.dev/tracker.js' },
       title: 'Page', referrer: '', visibilityState: 'visible', hasFocus: () => true,
       addEventListener: () => undefined,
     },
@@ -74,9 +76,17 @@ describe('tracker', () => {
     expect(body.events[0]).toMatchObject({ type: 'page_view', page_path: '/my-book/chapter/page.html' });
   });
 
+  it('sends to the Worker that served it, with the book address', () => {
+    const { url, body } = sentPath(run());
+    expect(url).toBe('https://book-analytics.example.workers.dev/api/v1/events');
+    expect(body.book_url).toBe('https://example.org/my-book/');
+    const { body: rootBody } = sentPath(run({ bookUrls: [], href: 'https://name.github.io/book/x.html' }));
+    expect(rootBody.book_url).toBe('https://name.github.io/');
+  });
+
   it('sends nothing without an https endpoint', () => {
-    expect(run({ endpoint: '' })).not.toHaveBeenCalled();
-    expect(run({ endpoint: 'http://insecure.example' })).not.toHaveBeenCalled();
+    expect(run({ scriptSrc: 'http://insecure.example/tracker.js' })).not.toHaveBeenCalled();
+    expect(run({ scriptSrc: '', endpoint: 'http://insecure.example' })).not.toHaveBeenCalled();
   });
 
   it('sends nothing outside the book address', () => {

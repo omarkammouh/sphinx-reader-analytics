@@ -5,9 +5,10 @@ import {
 import { addDays, buildReport, insertEvents, runDailyJob, utcDay } from './store';
 import { DASHBOARD_HTML } from './dashboard';
 import { ensureSchema } from './schema';
+import TRACKER_JS from '../tracker/reader-analytics.txt';
 import { loginPage, page, settingsPage, setupDonePage, setupPage } from './pages';
 import {
-  checkPassword, createSession, ensureSessionKey, hasSession, loadSettings, saveSetup,
+  checkPassword, connectBook, createSession, ensureSessionKey, hasSession, loadSettings, saveSetup,
   sessionCookie, updateSettings,
 } from './settings';
 
@@ -31,8 +32,14 @@ function corsHeaders(origin: string): Record<string, string> {
 async function events(request: Request, env: Env): Promise<Response> {
   const origin = request.headers.get('Origin') || '';
   const settings = await loadSettings(env);
-  const sites = parseBookUrls(settings.bookUrls).filter((site) => site.origin === origin);
-  if (sites.length === 0) return json({ error: 'Origin not allowed' }, 403);
+  // Not set up yet: nothing is accepted.
+  if (!settings.setUp) return json({ error: 'Not set up yet' }, 403);
+  // Set up but not yet connected to a book: the first visit from a published
+  // book (https, or a local test address) connects it. After that, only that
+  // book's address is accepted.
+  const connecting = !parseBookUrls(settings.bookUrls).length && isPublicOrLocal(origin);
+  let sites = parseBookUrls(settings.bookUrls).filter((site) => site.origin === origin);
+  if (sites.length === 0 && !connecting) return json({ error: 'Origin not allowed' }, 403);
   const cors = corsHeaders(origin);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, cors);
@@ -57,6 +64,16 @@ async function events(request: Request, env: Env): Promise<Response> {
     }
     const userAgent = request.headers.get('User-Agent') || '';
     if (isLikelyBot(userAgent)) return json({ accepted: 0 }, 202, cors);
+    if (connecting) {
+      const claimed = parseBookUrls(typeof input.book_url === 'string' ? input.book_url : `${origin}/`)
+        .filter((site) => site.origin === origin);
+      if (claimed.length !== 1) throw new ValidationError('Invalid book address');
+      const book = `${claimed[0].origin}${claimed[0].pathPrefix}`;
+      await connectBook(env, book);
+      // Another visit may have connected a different book at the same moment.
+      sites = parseBookUrls((await loadSettings(env)).bookUrls).filter((site) => site.origin === origin);
+      if (sites.length === 0) return json({ error: 'Origin not allowed' }, 403, cors);
+    }
     const prefixes = sites.map((site) => site.pathPrefix);
     const country = normaliseCountry((request as { cf?: { country?: unknown } }).cf?.country);
     const device = deriveDevice(userAgent);
@@ -70,6 +87,11 @@ async function events(request: Request, env: Env): Promise<Response> {
     console.error('analytics ingestion error', error instanceof Error ? error.message : 'unknown');
     return json({ error: 'Collection temporarily unavailable' }, 503, cors);
   }
+}
+
+/** An https address, or a local test address (localhost or 127.0.0.1). */
+function isPublicOrLocal(origin: string): boolean {
+  return /^https:\/\/[^/]+$/.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 }
 
 const HTML_HEADERS = {
@@ -120,23 +142,17 @@ async function setup(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== 'POST') return html(setupPage());
   if (!sameOrigin(request, url)) return html(setupPage('Please use the form on this page.'), 403);
   const form = await request.formData();
-  const bookUrl = String(form.get('book_url') || '').trim();
   const password = String(form.get('password') || '');
-  if (password.length < 10) return html(setupPage('The password needs at least 10 characters.', bookUrl), 400);
+  if (password.length < 10) return html(setupPage('The password needs at least 10 characters.'), 400);
   if (password !== String(form.get('password2') || '')) {
-    return html(setupPage('The two passwords are not the same. Please type them again.', bookUrl), 400);
+    return html(setupPage('The two passwords are not the same. Please type them again.'), 400);
   }
-  let bookUrls: string;
-  try { bookUrls = checkBookUrls(bookUrl); } catch (error) {
-    return html(setupPage((error as Error).message, bookUrl), 400);
-  }
-  if (!(await saveSetup(env, bookUrls, password))) {
+  if (!(await saveSetup(env, password))) {
     return html(page('Already set up', '<h1>Already set up</h1><p>This Worker was already set up. <a href="/dashboard">Sign in to the dashboard</a>.</p>'), 409);
   }
   const fresh = await loadSettings(env);
   const cookie = sessionCookie(await createSession(fresh), url.protocol === 'https:');
-  const urls = bookUrls.split(',').map((item) => item.trim());
-  return html(setupDonePage(url.origin, urls), 200, { 'Set-Cookie': cookie });
+  return html(setupDonePage(url.origin), 200, { 'Set-Cookie': cookie });
 }
 
 async function login(request: Request, env: Env, url: URL): Promise<Response> {
@@ -165,9 +181,12 @@ async function settingsRoute(request: Request, env: Env, url: URL): Promise<Resp
   if (password && password.length < 10) {
     return html(settingsPage(url.origin, settings.bookUrls, '', 'The new password needs at least 10 characters.'), 400);
   }
-  let bookUrls: string;
-  try { bookUrls = checkBookUrls(String(form.get('book_url') || '')); } catch (error) {
-    return html(settingsPage(url.origin, settings.bookUrls, '', (error as Error).message), 400);
+  const typed = String(form.get('book_url') || '').trim();
+  let bookUrls = '';
+  if (typed) {
+    try { bookUrls = checkBookUrls(typed); } catch (error) {
+      return html(settingsPage(url.origin, settings.bookUrls, '', (error as Error).message), 400);
+    }
   }
   await updateSettings(env, bookUrls, password);
   const fresh = await loadSettings(env);
@@ -195,8 +214,21 @@ export default {
     const path = url.pathname;
     if (path === '/api/v1/events') return events(request, env);
     if (path === '/api/v1/health' && request.method === 'GET') {
+      // Readable from any page, so the setup guide can check a new Worker.
       const settings = await loadSettings(env);
-      return json({ ok: true, set_up: settings.setUp, book_urls: parseBookUrls(settings.bookUrls).length > 0 });
+      return json(
+        { ok: true, set_up: settings.setUp, connected: parseBookUrls(settings.bookUrls).length > 0 },
+        200, { 'Access-Control-Allow-Origin': '*' },
+      );
+    }
+    if (path === '/tracker.js' && request.method === 'GET') {
+      return new Response(TRACKER_JS, {
+        headers: {
+          'Content-Type': 'text/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          'Access-Control-Allow-Origin': '*',
+        },
+      });
     }
     if (path === '/' || path === '/setup') return setup(request, env, url);
     if (path === '/login') return login(request, env, url);

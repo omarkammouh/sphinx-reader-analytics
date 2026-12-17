@@ -1,7 +1,8 @@
 /**
  * Anonymous reader analytics for a Sphinx, Jupyter Book or TeachBooks book.
- * Sends page views and active reading time to the book owner's own Worker
- * (see the sphinx-reader-analytics README).
+ * Sends page views and active reading time to the book owner's own Worker,
+ * which serves this file at /tracker.js (see the sphinx-reader-analytics
+ * README).
  *
  * Privacy boundary: this script reads only page/navigation metadata and a
  * short-lived session identifier from sessionStorage. It never reads the
@@ -12,7 +13,11 @@
   'use strict';
 
   var config = window.sphinxReaderAnalytics || {};
-  var ENDPOINT = String(config.endpoint || '').replace(/\/$/, '');
+  // The Worker serves this script, so by default events go back to where the
+  // script came from. The book's settings may name the Worker as well.
+  var scriptOrigin = '';
+  try { scriptOrigin = new URL(document.currentScript.src).origin; } catch (_) {}
+  var ENDPOINT = String(config.endpoint || scriptOrigin).replace(/\/$/, '');
   if (!/^https:\/\//.test(ENDPOINT)) return;
 
   // Count only the published book: the page must be under one of the book
@@ -175,8 +180,12 @@
     lastSentDwell = dwell;
   }
 
+  // The book's published address, sent so that the Worker can connect itself
+  // to this book on the first visit after setup.
+  var BOOK_URL = bookUrls.length ? String(bookUrls[0]) : window.location.origin + '/';
+
   function payload(events) {
-    return JSON.stringify({ schema_version: 1, events: events });
+    return JSON.stringify({ schema_version: 1, book_url: BOOK_URL, events: events });
   }
 
   var retryDelay = 0;

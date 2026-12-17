@@ -10,44 +10,32 @@ The extension does not use cookies. It does not store IP addresses and does not 
 
 There are two parts, and both are in this repository:
 
-1. **The extension.** You add it to your book. It puts a small script on every page. The script sends a page view when a page opens, and the seconds of active reading while the reader scrolls, clicks or types.
-2. **The analytics Worker.** This is a small program that runs on Cloudflare. It receives the events, stores them in a Cloudflare D1 database and adds them up every night. It also serves your dashboard at `/dashboard`.
-
-You set up the Worker once with the button below. Cloudflare copies this repository into your own GitHub or GitLab account and creates the Worker and its database there.
+1. **The extension.** You add it to your book. It puts an **Analytics** button at the top of every page. Before you set it up, the button says **Set up analytics** and shows only on your own preview, never to readers. After setup, every published page counts its readers, and the button opens your password-protected dashboard.
+2. **The analytics Worker.** This is a small program that runs in your own free Cloudflare account. It serves the counting script, stores the events in a Cloudflare D1 database, adds them up every night and shows your dashboard.
 
 ## Set up (about 10 minutes, once)
 
-You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a free GitHub or GitLab.com account. Create them first if you do not have them.
+The [example book](https://omarkammouh.github.io/sphinx-reader-analytics-example/main/set_up.html) shows every screen with a picture. In short:
 
-**1. Click this button.**
+1. You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a free [GitHub account](https://github.com/signup).
+2. Click this button, click **New GitHub connection** (first time only), then click **Deploy**:
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/omarkammouh/sphinx-reader-analytics)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/omarkammouh/sphinx-reader-analytics)
 
-Sign in to Cloudflare if it asks.
-
-**2. Connect GitHub.** Under **Git account**, click **New GitHub connection** (or **New GitLab connection**) and allow Cloudflare access. Cloudflare puts your own copy of this project there.
-
-**3. Click Deploy.** You can keep everything else on the page as it is. Wait until Cloudflare says it is finished, then click the address of your Worker. It looks like `https://book-analytics.your-name.workers.dev`.
-
-**4. Answer two questions.** Your Worker opens a setup page. Type the web address of your book and choose a password for your dashboard. Only the first person who fills in this page can set up the Worker, so do this straight after step 3.
-
-**5. Copy two pieces of text into your book.** The next page shows a line for your book's `requirements.txt` and some lines for its `_config.yml`, with your own addresses already filled in. Click **Copy**, paste them into the files, and publish your book again. Readers are counted from then on.
-
-**6. Open your dashboard** at your Worker address followed by `/dashboard`, and sign in with your password. Save it as a bookmark.
-
-For a plain Sphinx project without Jupyter Book, add `"sphinx_reader_analytics"` to `extensions` in `conf.py` and set the two values from the `_config.yml` lines there.
+3. Open the address Cloudflare shows, which ends in `workers.dev`, and choose a password.
+4. Copy the two pieces of text it shows into your book's `_config.yml` and `requirements.txt`, and publish your book.
+5. Click **Analytics** at the top of your book. The first visit to your published book connects the statistics to it.
 
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `reader_analytics_endpoint` | empty | The address of your Worker. When it is empty, the extension adds nothing to your pages. |
-| `reader_analytics_book_urls` | empty | The addresses of your published book. Pages are only counted under these addresses, so local previews and copies elsewhere are not counted. When it is empty, every address except `localhost` is counted. |
-| `reader_analytics_respect_do_not_track` | `true` | Send nothing for readers whose browser has Do Not Track or Global Privacy Control switched on. |
+| `reader_analytics_endpoint` | empty | The address of your Worker. The setup page gives you this line. When it is empty, readers see nothing and nothing is counted. |
+| `reader_analytics_setup_url` | the example book's setup page | The page the **Set up analytics** button opens. |
 
-To change the address of your book or your password later, open **Settings** in your dashboard. The Settings page also shows the lines for your book again.
+Only the published book is counted. The extension takes its address from `html_baseurl`, which most books already set, so local previews are not counted.
 
-If you prefer to keep these values in Cloudflare, set the variables `BOOK_URL` and `DASHBOARD_PASSWORD` on your Worker (**Workers & Pages**, your Worker, **Settings**, **Variables and Secrets**). They then take the place of the setup page.
+To change your password, or to check which book is connected, open **Settings** in your dashboard. If you prefer, set `DASHBOARD_PASSWORD` (and optionally `BOOK_URL`) as variables of your Worker in Cloudflare; they then take the place of the setup page.
 
 ## What the dashboard shows
 

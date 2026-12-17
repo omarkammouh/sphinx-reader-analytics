@@ -30,7 +30,7 @@ const STYLE = `
   .error { color:var(--bad); font-weight:600; }
   .step { display:flex; gap:12px; align-items:baseline; }
   .step b { flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; }
-  pre { background:var(--code); border-radius:8px; padding:12px 14px; overflow-x:auto; font-size:14px; margin:8px 0; }
+  pre { background:var(--code); border-radius:8px; padding:12px 14px; white-space:pre-wrap; word-break:break-all; font-size:14px; margin:8px 0; }
   .copyrow { display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
   nav { display:flex; gap:16px; font-size:14px; margin-bottom:20px; }
   nav a { color:var(--accent); }
@@ -58,18 +58,15 @@ export function page(title: string, body: string): string {
 <body><main>${body}</main><script>${COPY_SCRIPT}</script></body></html>`;
 }
 
-export function setupPage(error = '', bookUrl = ''): string {
+export function setupPage(error = ''): string {
   return page('Set up your book analytics', `
     <h1>Set up your book analytics</h1>
-    <p>Your analytics Worker is running. Answer two questions to finish the setup. You only do this once.</p>
+    <p>Your analytics Worker is running. Choose a password for your dashboard to finish the setup. You only do this once.</p>
     ${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
     <form method="post" action="/setup" class="card">
-      <label for="book_url">1. What is the web address of your book?</label>
-      <p class="hint">Copy it from your browser's address bar while you look at your published book, for example https://example.org/my-book/. Only pages under this address are counted.</p>
-      <input type="url" id="book_url" name="book_url" required placeholder="https://example.org/my-book/" value="${escapeHtml(bookUrl)}">
-      <label for="password">2. Choose a password for your dashboard</label>
+      <label for="password">Choose a password for your dashboard</label>
       <p class="hint">At least 10 characters. You need it to see your figures. Keep it in your password manager.</p>
-      <input type="password" id="password" name="password" required minlength="10" autocomplete="new-password">
+      <input type="password" id="password" name="password" required minlength="10" autocomplete="new-password" autofocus>
       <label for="password2">Type the password again</label>
       <input type="password" id="password2" name="password2" required minlength="10" autocomplete="new-password">
       <button type="submit">Finish setup</button>
@@ -88,8 +85,8 @@ export function loginPage(error = ''): string {
     </form>`);
 }
 
-/** The lines the author copies into the book, with their own addresses filled in. */
-function bookLines(workerOrigin: string, bookUrls: string[]): string {
+/** The lines the author copies into the book, with the Worker address filled in. */
+function bookLines(workerOrigin: string): string {
   const requirements = 'sphinx-reader-analytics @ git+https://github.com/omarkammouh/sphinx-reader-analytics';
   const config = [
     'sphinx:',
@@ -97,49 +94,51 @@ function bookLines(workerOrigin: string, bookUrls: string[]): string {
     '    - sphinx_reader_analytics',
     '  config:',
     `    reader_analytics_endpoint: ${workerOrigin}`,
-    '    reader_analytics_book_urls:',
-    ...bookUrls.map((url) => `      - ${url}`),
   ].join('\n');
   return `
     <div class="card">
-      <div class="step"><b>1</b><div>Open the file <code>requirements.txt</code> of your book and add this line at the end:</div></div>
-      <pre id="req">${escapeHtml(requirements)}</pre>
-      <div class="copyrow"><span class="muted"></span><button type="button" class="secondary" data-copy="req">Copy</button></div>
-    </div>
-    <div class="card">
-      <div class="step"><b>2</b><div>Open the file <code>_config.yml</code> of your book and add these lines. If it already has a <code>sphinx:</code> part, add only the lines that are missing under it.</div></div>
+      <div class="step"><b>1</b><div>Open the file <code>_config.yml</code> of your book and add these lines. If it already has a <code>sphinx:</code> part, add only the lines that are missing under it.</div></div>
       <pre id="cfg">${escapeHtml(config)}</pre>
       <div class="copyrow"><span class="muted"></span><button type="button" class="secondary" data-copy="cfg">Copy</button></div>
     </div>
     <div class="card">
-      <div class="step"><b>3</b><div>Save both files and publish your book again, as you always do. From then on, your readers are counted.</div></div>
+      <div class="step"><b>2</b><div>Open the file <code>requirements.txt</code> of your book and add this line at the end. Skip this step if your book already has the extension.</div></div>
+      <pre id="req">${escapeHtml(requirements)}</pre>
+      <div class="copyrow"><span class="muted"></span><button type="button" class="secondary" data-copy="req">Copy</button></div>
+    </div>
+    <div class="card">
+      <div class="step"><b>3</b><div>Save both files and publish your book again, as you always do. The first reader visit connects these statistics to your book.</div></div>
     </div>`;
 }
 
-export function setupDonePage(workerOrigin: string, bookUrls: string[]): string {
+export function setupDonePage(workerOrigin: string): string {
   return page('Setup finished', `
     <h1>Setup finished</h1>
-    <p>Now add the analytics to your book. It takes three steps. The text below already contains your own addresses, so you only copy and paste it.</p>
-    ${bookLines(workerOrigin, bookUrls)}
+    <p>Now add the analytics to your book. The text below already contains your own Worker address, so you only copy and paste it.</p>
+    ${bookLines(workerOrigin)}
     <h2>Your dashboard</h2>
-    <p>Your figures are at <a href="/dashboard">${escapeHtml(workerOrigin)}/dashboard</a>. Save this address as a bookmark. You can find these steps again under Settings in the dashboard.</p>
+    <p>Your figures are at <a href="/dashboard">${escapeHtml(workerOrigin)}/dashboard</a>. In your book, the <b>Analytics</b> button at the top of each page also opens it. You can find these steps again under Settings in the dashboard.</p>
     <a class="button" href="/dashboard">Open my dashboard</a>`);
 }
 
 export function settingsPage(workerOrigin: string, bookUrls: string, message = '', error = ''): string {
-  const urls = bookUrls.split(',').map((url) => url.trim()).filter(Boolean);
+  const connected = bookUrls.trim();
   return page('Settings: book analytics', `
     <nav><a href="/dashboard">Back to the dashboard</a></nav>
     <h1>Settings</h1>
     ${message ? `<p>${escapeHtml(message)}</p>` : ''}
     ${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
+    <h2>Your book</h2>
+    <div class="card">${connected
+      ? `<p>These statistics count readers of <b>${escapeHtml(connected)}</b>. Check that this is your book.</p>`
+      : '<p>Not connected to a book yet. Publish your book with the lines below and open one of its pages: that first visit connects it.</p>'}</div>
     <h2>Add the analytics to your book</h2>
-    ${bookLines(workerOrigin, urls)}
+    ${bookLines(workerOrigin)}
     <h2>Change your settings</h2>
     <form method="post" action="/settings" class="card">
       <label for="book_url">Web address of your book</label>
-      <p class="hint">Separate several addresses with commas. If you change it, also change it in <code>_config.yml</code>.</p>
-      <input type="text" id="book_url" name="book_url" required value="${escapeHtml(bookUrls)}">
+      <p class="hint">Only change this if the address above is wrong. Separate several addresses with commas.</p>
+      <input type="text" id="book_url" name="book_url" value="${escapeHtml(connected)}" placeholder="https://example.org/my-book/">
       <label for="password">New password</label>
       <p class="hint">Leave empty to keep your password.</p>
       <input type="password" id="password" name="password" minlength="10" autocomplete="new-password">

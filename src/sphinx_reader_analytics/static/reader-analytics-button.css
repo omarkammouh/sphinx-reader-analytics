@@ -1,0 +1,31 @@
+/* The Analytics button in the page header. */
+.reader-analytics-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  text-decoration: none;
+}
+.reader-analytics-btn__text {
+  font-size: 0.85em;
+}
+/* Before setup the button is a visible invitation on the author's preview. */
+a.reader-analytics-btn.reader-analytics-btn--setup {
+  border: 1px solid currentColor !important;
+  border-radius: 6px !important;
+  padding: 0.15em 0.6em !important;
+}
+/* Themes without a header button bar: a small button in the corner. */
+.reader-analytics-btn--floating {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  background: #fff;
+  color: #1d2433;
+  border: 1px solid #c9ced8;
+  border-radius: 8px;
+  padding: 0.4em 0.8em;
+}
+@media (max-width: 576px) {
+  .reader-analytics-btn__text { display: none; }
+}

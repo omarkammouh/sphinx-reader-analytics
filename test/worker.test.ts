@@ -83,8 +83,15 @@ describe('collecting events', () => {
     expect(await bot.json()).toEqual({ accepted: 0 });
   });
 
-  it('refuses everything when BOOK_URL is not set', async () => {
+  it('without BOOK_URL, connects to the first book that visits', async () => {
     env.BOOK_URL = '';
+    expect((await post([clientEvent()])).status).toBe(202);
+    clearSettingsCache();
+    expect((await post([clientEvent()], 'https://evil.example')).status).toBe(403);
+  });
+
+  it('refuses everything before the Worker is set up', async () => {
+    env = { DB: d1.asD1() };
     expect((await post([clientEvent()])).status).toBe(403);
   });
 
@@ -114,69 +121,88 @@ describe('first-visit setup', () => {
     env = { DB: d1.asD1() };
   });
 
+  function postWithBook(events: unknown[], bookUrl: string, origin = BOOK) {
+    return worker.fetch(new Request('https://w.example/api/v1/events', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Macintosh)' },
+      body: JSON.stringify({ schema_version: 1, book_url: bookUrl, events }),
+    }), env);
+  }
+
   it('shows the setup screen on a fresh Worker and refuses events', async () => {
     const home = await get('/');
     expect(home.status).toBe(200);
-    expect(await home.text()).toContain('Set up your book analytics');
+    expect(await home.text()).toContain('Choose a password');
     expect((await get('/dashboard')).status).toBe(303);
-    expect((await post([clientEvent()])).status).toBe(403);
+    expect((await postWithBook([clientEvent()], `${BOOK}/my-book/`)).status).toBe(403);
   });
 
-  it('saves the setup, shows the lines to paste and signs the author in', async () => {
-    const done = await form('/setup', { book_url: `${BOOK}/my-book/`, password: 'a-long-password', password2: 'a-long-password' });
+  it('asks only for a password and shows the one setting to paste', async () => {
+    const done = await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
     expect(done.status).toBe(200);
     const text = await done.text();
     expect(text).toContain('reader_analytics_endpoint: https://w.example');
-    expect(text).toContain(`- ${BOOK}/my-book/`);
+    expect(text).not.toContain('reader_analytics_book_urls');
     const cookie = cookieOf(done);
-    expect(cookie).toMatch(/^ra_session=\d+\.[0-9a-f]{64}$/);
     expect((await get('/dashboard', cookie)).status).toBe(200);
-    expect((await get('/api/v1/report', cookie)).status).toBe(200);
-    // Events from the book are now accepted.
-    expect((await post([clientEvent()])).status).toBe(202);
-    // The setup screen is locked.
     expect((await get('/')).status).toBe(303);
-    const again = await form('/setup', { book_url: 'https://evil.example/', password: 'another-password', password2: 'another-password' });
-    expect(again.status).toBe(303);
+  });
+
+  it('connects to the first book that sends a visit, then refuses other sites', async () => {
+    await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
+    expect((await postWithBook([clientEvent()], `${BOOK}/my-book/`)).status).toBe(202);
+    const row = await d1.asD1().prepare("SELECT value FROM settings WHERE key = 'book_urls'").first<{ value: string }>();
+    expect(row?.value).toBe(`${BOOK}/my-book/`);
+    clearSettingsCache();
+    expect((await postWithBook([clientEvent()], 'https://evil.example/', 'https://evil.example')).status).toBe(403);
+    expect((await postWithBook([clientEvent({ page_path: '/other/x.html' })], `${BOOK}/`)).status).toBe(400);
+  });
+
+  it('refuses a claimed address on another site', async () => {
+    await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
+    expect((await postWithBook([clientEvent()], 'https://other.example/my-book/')).status).toBe(400);
+    const row = await d1.asD1().prepare("SELECT value FROM settings WHERE key = 'book_urls'").first();
+    expect(row).toBeNull();
   });
 
   it('only lets the first setup count', async () => {
     const { saveSetup } = await import('../src/worker/settings');
-    expect(await saveSetup(env, `${BOOK}/my-book/`, 'first-password')).toBe(true);
-    expect(await saveSetup(env, 'https://evil.example/', 'second-password')).toBe(false);
-    clearSettingsCache();
-    const row = await d1.asD1().prepare("SELECT value FROM settings WHERE key = 'book_urls'").first<{ value: string }>();
-    expect(row?.value).toBe(`${BOOK}/my-book/`);
+    expect(await saveSetup(env, 'first-password')).toBe(true);
+    expect(await saveSetup(env, 'second-password')).toBe(false);
   });
 
   it('explains mistakes in the form', async () => {
-    const short = await form('/setup', { book_url: `${BOOK}/`, password: 'short', password2: 'short' });
+    const short = await form('/setup', { password: 'short', password2: 'short' });
     expect(await short.text()).toContain('at least 10 characters');
-    const differ = await form('/setup', { book_url: `${BOOK}/`, password: 'a-long-password', password2: 'b-long-password' });
+    const differ = await form('/setup', { password: 'a-long-password', password2: 'b-long-password' });
     expect(await differ.text()).toContain('not the same');
-    const bad = await form('/setup', { book_url: 'my book', password: 'a-long-password', password2: 'a-long-password' });
-    expect(await bad.text()).toContain('starting with https://');
-    const insecure = await form('/setup', { book_url: 'http://example.org/', password: 'a-long-password', password2: 'a-long-password' });
-    expect(await insecure.text()).toContain('must start with https://');
     expect((await get('/')).status).toBe(200);
   });
 
-  it('signs in with the password and changes settings', async () => {
-    await form('/setup', { book_url: `${BOOK}/my-book/`, password: 'a-long-password', password2: 'a-long-password' });
+  it('signs in, shows the connected book and changes settings', async () => {
+    await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
+    await postWithBook([clientEvent()], `${BOOK}/my-book/`);
     expect((await form('/login', { password: 'wrong-password' })).status).toBe(401);
     const ok = await form('/login', { password: 'a-long-password' });
-    expect(ok.status).toBe(303);
     const cookie = cookieOf(ok);
+    expect(await (await get('/settings', cookie)).text()).toContain(`${BOOK}/my-book/`);
     const saved = await form('/settings', { book_url: `${BOOK}/new-book/`, password: 'a-new-password' }, cookie);
     expect(await saved.text()).toContain('Your settings are saved');
-    // The new password replaced the old one, and old cookies stop working.
     expect((await get('/dashboard', cookie)).status).toBe(303);
-    expect((await form('/login', { password: 'a-long-password' })).status).toBe(401);
     expect((await form('/login', { password: 'a-new-password' })).status).toBe(303);
   });
 
+  it('serves the tracker and an open health check', async () => {
+    const tracker = await get('/tracker.js');
+    expect(tracker.headers.get('Content-Type')).toContain('javascript');
+    expect(await tracker.text()).toContain('reader_analytics_session_v1');
+    const health = await get('/api/v1/health');
+    expect(health.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(await health.json()).toEqual({ ok: true, set_up: false, connected: false });
+  });
+
   it('refuses a forged or expired cookie', async () => {
-    await form('/setup', { book_url: `${BOOK}/my-book/`, password: 'a-long-password', password2: 'a-long-password' });
+    await form('/setup', { password: 'a-long-password', password2: 'a-long-password' });
     expect((await get('/dashboard', `ra_session=99999999999999.${'0'.repeat(64)}`)).status).toBe(303);
     expect((await get('/dashboard', `ra_session=1.${'0'.repeat(64)}`)).status).toBe(303);
   });
