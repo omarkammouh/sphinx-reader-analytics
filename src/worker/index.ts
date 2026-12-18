@@ -211,7 +211,7 @@ async function report(url: URL, env: Env, signedIn = true, demo = false): Promis
   }
   const country = (url.searchParams.get('country') || '').toUpperCase().slice(0, 2);
   const device = (url.searchParams.get('device') || '').slice(0, 10);
-  return json({ ...(await buildReport(env.DB, { from, to, country, device })), signed_in: signedIn, demo });
+  return json({ ...(await buildReport(env.DB, { from, to, country, device })), signed_in: signedIn, demo, notice: env.DASHBOARD_NOTICE || '' });
 }
 
 export default {

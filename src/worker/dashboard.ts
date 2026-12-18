@@ -41,6 +41,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
   .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-top:6px; }
   .empty { color:var(--muted); font-size:14px; }
   #status { color:var(--muted); font-size:13px; min-height:18px; }
+  .notice { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--bar); border-radius:6px; padding:10px 12px; font-size:14px; margin:0 0 16px; }
   .top { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
   .links { display:flex; gap:14px; align-items:baseline; font-size:14px; }
   .links a, .links button { color:var(--bar); }
@@ -71,6 +72,7 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
     <label>Country <select id="country"><option value="">All countries</option></select></label>
     <label>Device <select id="device"><option value="">All devices</option></select></label>
   </div>
+  <p class="notice" id="notice" hidden></p>
   <div id="status"></div>
   <div class="tiles">
     <div class="tile"><div class="label">Visits</div><div class="value" id="t-visits">-</div></div>
@@ -187,6 +189,8 @@ export const DASHBOARD_HTML = `<!DOCTYPE html>
         return response.json();
       })
       .then(function (data) {
+        $('notice').textContent = data.notice || '';
+        $('notice').hidden = !data.notice;
         $('author-links').hidden = !data.signed_in;
         $('demo-links').hidden = !data.demo;
         $('visitor-links').hidden = Boolean(data.signed_in || data.demo);

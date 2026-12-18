@@ -241,6 +241,8 @@ describe('set up by Cloudflare variables', () => {
     expect((await get('/dashboard', cookie)).status).toBe(200);
     const report = await (await get('/api/v1/report', cookie)).json() as { demo: boolean; signed_in: boolean };
     expect(report).toMatchObject({ demo: true, signed_in: false });
+    env.DASHBOARD_NOTICE = 'Sample data';
+    expect(await (await get('/api/v1/report', cookie)).json()).toMatchObject({ notice: 'Sample data' });
     expect((await get('/settings', cookie)).status).toBe(303);
     expect((await form('/settings', { book_url: '', public_dashboard: '1' }, cookie)).status).toBe(303);
     // A forged role does not pass.

@@ -12,6 +12,8 @@ export interface Env {
   PUBLIC_DASHBOARD?: string;
   /** A password shown on the sign-in page, for a public demo; it opens the dashboard but never the settings. */
   DEMO_PASSWORD?: string;
+  /** A note shown at the top of the dashboard, for example that a demo holds sample data. */
+  DASHBOARD_NOTICE?: string;
 }
 
 export type EventType = 'page_view' | 'engagement';
